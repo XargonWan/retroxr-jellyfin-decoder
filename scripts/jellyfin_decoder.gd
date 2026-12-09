@@ -639,7 +639,7 @@ func _search(text: String) -> void:
 	print("[Jellyfin] %s: searching for '%s'" % [name, text])
 	_client.search(text, func(ok: bool, data: Variant, _c: int) -> void:
 		if ok:
-			_pages.set_view(page, "SEARCH: " + text.to_upper(), Api.item_rows(data))
+			_pages.set_view(page, "SEARCH: " + text.to_upper(), Api.search_rows(data))
 			_pages.views[page]["empty"] = "NO RESULTS FOR %s" % text.to_upper()
 		else:
 			_pages.set_error(page, "THE SEARCH FAILED")

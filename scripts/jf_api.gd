@@ -237,13 +237,14 @@ static func item_rows(data: Variant) -> Array:
 	return rows
 
 
-## The rows of "Recently added". A season that gained episodes is ONE row, "Series - Season N" with
-## "+3 EP", that opens the season: not a line per episode. Movies and anything else stay as they are.
-## The group stands where its most recent episode was (the server lists newest first). With no season
-## id on the episodes (an old server) the group opens the series' episodes instead.
+## The rows of "Recently added". The episodes a SEASON gained are ONE row, "Series - Season N" with "+3 EP", that
+## opens the season (its episodes: pick one, or start the first and the season plays on): never a line per episode,
+## and a series that gained episodes in two seasons has two rows. Movies and anything else stay as they are. The group
+## stands where its most recent episode was (the server lists newest first). An episode with no season id (an old
+## server) groups by its series and opens the series instead.
 static func latest_rows(data: Variant) -> Array:
 	var out: Array = []
-	var groups: Dictionary = {}   # "seriesId|season" -> the row in `out`
+	var groups: Dictionary = {}   # "seriesId|seasonId|n" -> the row in `out`
 	for it in items_of(data):
 		if not (it is Dictionary):
 			continue
@@ -251,6 +252,7 @@ static func latest_rows(data: Variant) -> Array:
 		if str(row["type"]) != "Episode":
 			out.append(row)
 			continue
+		var by_season := str(row["season_id"]) != ""
 		var key := "%s|%s|%d" % [row["series_id"], row["season_id"], int(row["season"])]
 		if groups.has(key):
 			var g: Dictionary = groups[key]
@@ -258,16 +260,32 @@ static func latest_rows(data: Variant) -> Array:
 			g["detail"] = "+%d EP" % int(g["new_count"])
 			continue
 		var series := str(row["series"])
-		var season_name := str((it as Dictionary).get("SeasonName", ""))
-		if season_name.is_empty():
-			season_name = ("Season %d" % int(row["season"])) if int(row["season"]) >= 0 else "New episodes"
-		var g := {"id": str(row["season_id"]), "title": ("%s - %s" % [series, season_name]) if series != "" else season_name,
-				"detail": "+1 EP", "kind": "folder", "type": "Season", "series_id": str(row["series_id"]),
-				"season_id": str(row["season_id"]), "new_count": 1, "name": season_name, "series": series,
-				"season": int(row["season"]), "episode": -1, "year": -1, "ticks": 0}
+		var g: Dictionary
+		if by_season:
+			var season_name := str((it as Dictionary).get("SeasonName", ""))
+			if season_name.is_empty():
+				season_name = ("Season %d" % int(row["season"])) if int(row["season"]) >= 0 else "New episodes"
+			g = {"id": str(row["season_id"]), "title": ("%s - %s" % [series, season_name]) if series != "" else season_name,
+					"detail": "+1 EP", "kind": "folder", "type": "Season", "series_id": str(row["series_id"]),
+					"season_id": str(row["season_id"]), "new_count": 1, "name": season_name, "series": series,
+					"season": int(row["season"]), "episode": -1, "year": -1, "ticks": 0}
+		else:
+			g = {"id": str(row["series_id"]), "title": series if series != "" else "New episodes", "detail": "+1 EP",
+					"kind": "folder", "type": "Series", "series_id": str(row["series_id"]), "season_id": "",
+					"new_count": 1, "name": series, "series": series, "season": -1, "episode": -1, "year": -1, "ticks": 0}
 		groups[key] = g
 		out.append(g)
 	return out
+
+
+## The rows of a search: shows, films and boxed sets first (the server's own order kept within them), the
+## episodes that matched after them, so a show is met as a block before any one of its episodes.
+static func search_rows(data: Variant) -> Array:
+	var blocks: Array = []
+	var episodes: Array = []
+	for row: Dictionary in item_rows(data):
+		(episodes if str(row["type"]) == "Episode" else blocks).append(row)
+	return blocks + episodes
 
 
 ## The rows of "Continue watching": each remembers where it was left (`resume_ticks`, `resume: true`, so playing it

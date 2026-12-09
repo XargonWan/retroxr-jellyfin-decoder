@@ -12,7 +12,7 @@ const Pages = preload("res://mods/xenu.jellyfin/scripts/jf_pages.gd")
 const LogoMesh = preload("res://mods/xenu.jellyfin/scripts/logo_mesh.gd")
 const Subs = preload("res://mods/xenu.jellyfin/scripts/jf_subtitles.gd")
 
-const EXPECTED_CASES := 178
+const EXPECTED_CASES := 181
 
 var _cases := 0
 var _failed := 0
@@ -286,11 +286,25 @@ func _latest() -> void:
 	_eq(rows[0]["title"], "Re:Zero - Season 2", "the group is named series - season")
 	_eq(rows[0]["detail"], "+3 EP", "and says how many episodes were added")
 	_eq(rows[0]["kind"], "folder", "it opens (the season), it does not play")
-	_eq(rows[0]["type"], "Season", "as a season")
+	_eq(rows[0]["type"], "Season", "as a season, whose episodes can then be picked")
 	_eq(rows[1]["title"], "Paprika", "a movie keeps its own row, in server order")
 	_eq(rows[2]["detail"], "+2 EP", "another series' season is its own group")
 	_eq(rows[0]["id"], "s2", "the row carries the season id to open")
 	_eq(Api.latest_rows({"Items": [ep.call(1, 1, "s1", "X", "x")]})[0]["detail"], "+1 EP", "a single new episode is still 'episodes were added'")
+	# Two seasons of one show are two rows: the seasons updated, not the show.
+	var two := Api.latest_rows([ep.call(1, 2, "s2", "Re:Zero", "rz"), ep.call(9, 1, "s1", "Re:Zero", "rz")])
+	_check(two.size() == 2 and two[0]["title"] == "Re:Zero - Season 2" and two[1]["title"] == "Re:Zero - Season 1", "latest: two seasons of one show are two rows")
+	# An old server with no season id on its episodes: grouped by series, opening that.
+	var old := Api.latest_rows([{"Id": "a", "Type": "Episode", "Name": "A", "SeriesName": "Old Show", "SeriesId": "os"},
+		{"Id": "b", "Type": "Episode", "Name": "B", "SeriesName": "Old Show", "SeriesId": "os"}])
+	_check(old.size() == 1 and old[0]["type"] == "Series" and old[0]["id"] == "os" and old[0]["detail"] == "+2 EP", "latest: with no season id the series is the group")
+	# Search: the shows and films before the episodes that matched, the server's order kept inside each.
+	var found := Api.search_rows([
+		{"Id": "e1", "Name": "Pilot", "Type": "Episode", "SeriesName": "Adventure Time"},
+		{"Id": "s1", "Name": "Adventure Time", "Type": "Series"},
+		{"Id": "e2", "Name": "Second", "Type": "Episode", "SeriesName": "Adventure Time"},
+		{"Id": "m1", "Name": "Adventure Movie", "Type": "Movie"}])
+	_eq(found.map(func(r: Dictionary) -> String: return str(r["id"])), ["s1", "m1", "e1", "e2"], "search: the series and films come before any episode")
 
 
 func _reports() -> void:
