@@ -1,5 +1,5 @@
 ## Where the printed "RETRO XR" lines are on the VCR model (from the BodyPrint mesh's UVs): a measuring tool.
-##   godot --headless --path RetroXR --script res://mods/xenu.jellyfin/tests/print_locate_probe.gd
+##   godot --headless --path RetroXR --script res://mods/xargon.jellyfin/tests/print_locate_probe.gd
 extends SceneTree
 
 const RECTS := {

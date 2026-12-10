@@ -39,6 +39,9 @@ const COLOR_DIM := Color(0.55, 0.58, 0.70)
 var _scroll: ScrollContainer = null
 var _status: Label = null
 var _server_edit: LineEdit = null
+var _connect_btn: Button = null
+## Shown instead of the connection controls on a RetroXR with global connectors (OPTIONS > Connectors is the one place).
+var _central_note: Label = null
 var _method_quick: Button = null
 var _method_pass: Button = null
 var _quick_box: VBoxContainer = null
@@ -98,11 +101,17 @@ func _build_ui() -> void:
 	_server_edit = _field_row(root, "Server", "192.168.1.10:8096")
 	_server_edit.text_submitted.connect(func(t: String) -> void: server_submitted.emit(t))
 	_server_edit.focus_exited.connect(func() -> void: server_submitted.emit(_server_edit.text))
-	var connect_btn := Button.new()
-	connect_btn.text = "Save and connect"
-	connect_btn.custom_minimum_size = Vector2(0, 40)
-	connect_btn.pressed.connect(func() -> void: server_submitted.emit(_server_edit.text))
-	root.add_child(connect_btn)
+	_connect_btn = Button.new()
+	_connect_btn.text = "Save and connect"
+	_connect_btn.custom_minimum_size = Vector2(0, 40)
+	_connect_btn.pressed.connect(func() -> void: server_submitted.emit(_server_edit.text))
+	root.add_child(_connect_btn)
+	_central_note = Label.new()
+	_central_note.visible = false
+	_central_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_central_note.add_theme_font_size_override("font_size", 16)
+	_central_note.add_theme_color_override("font_color", COLOR_DIM)
+	root.add_child(_central_note)
 
 	# Method
 	var method_row := HBoxContainer.new()
@@ -275,17 +284,30 @@ func populate(s: Dictionary) -> void:
 		_server_edit.text = str(s["server"])
 	var link := str(s["link"])
 	var signed := link == "ready"
-	var method := str(s["method"])
-	_method_quick.button_pressed = method == "quick"
-	_method_pass.button_pressed = method == "password"
-	var can_sign_in := link in ["need_login", "quick_code", "signing_in"]
-	_method_quick.get_parent().visible = not signed and can_sign_in
-	_quick_box.visible = not signed and method == "quick" and can_sign_in
-	_pass_box.visible = not signed and method == "password" and can_sign_in
-	_signed_box.visible = signed
-	_signed_label.text = "Signed in as %s" % str(s["user_name"])
-	if _pass_box.visible:
-		_set_users(s["users"] as Array)
+	# This RetroXR connects every object to Jellyfin from OPTIONS > Connectors: nothing to enter or sign in to here.
+	var central := bool(s.get("central", false))
+	_server_edit.get_parent().visible = not central
+	_connect_btn.visible = not central
+	_central_note.visible = central
+	if central:
+		_central_note.text = ("Connected through OPTIONS > Connectors (%s)." % str(s.get("server", ""))) if signed \
+			else "The server and the account come from OPTIONS > Connectors: set Jellyfin up there and this decoder connects by itself."
+		_method_quick.get_parent().visible = false
+		_quick_box.visible = false
+		_pass_box.visible = false
+		_signed_box.visible = false
+	else:
+		var method := str(s["method"])
+		_method_quick.button_pressed = method == "quick"
+		_method_pass.button_pressed = method == "password"
+		var can_sign_in := link in ["need_login", "quick_code", "signing_in"]
+		_method_quick.get_parent().visible = not signed and can_sign_in
+		_quick_box.visible = not signed and method == "quick" and can_sign_in
+		_pass_box.visible = not signed and method == "password" and can_sign_in
+		_signed_box.visible = signed
+		_signed_label.text = "Signed in as %s" % str(s["user_name"])
+		if _pass_box.visible:
+			_set_users(s["users"] as Array)
 	if not _audio_edit.has_focus():
 		_audio_edit.text = str(s["pref_audio"])
 	if not _sub_edit.has_focus():

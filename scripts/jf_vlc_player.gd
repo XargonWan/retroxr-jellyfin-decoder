@@ -3,9 +3,9 @@
 ## Created with ClassDB, behind class_exists, so a build without the extension still loads the scene
 ## (the decoder then says "VIDEO ENGINE UNAVAILABLE" on the TV). The instance is warmed on its own
 ## thread at once: left to the first open() it walks the whole plugin tree on the main thread.
-extends "res://mods/xenu.jellyfin/scripts/jf_player.gd"
+extends "res://mods/xargon.jellyfin/scripts/jf_player.gd"
 
-const Api = preload("res://mods/xenu.jellyfin/scripts/jf_api.gd")
+const Api = preload("res://mods/xargon.jellyfin/scripts/jf_api.gd")
 
 var _vlc: Object = null
 var _warned_options := false

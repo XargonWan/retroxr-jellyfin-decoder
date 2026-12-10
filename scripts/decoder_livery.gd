@@ -9,7 +9,7 @@
 ## door baked in, which no part can hide.
 extends RefCounted
 
-const LogoMesh = preload("res://mods/xenu.jellyfin/scripts/logo_mesh.gd")
+const LogoMesh = preload("res://mods/xargon.jellyfin/scripts/logo_mesh.gd")
 
 ## The printed lines to take off, as fractions of the atlas' height: the HQ / 4 HEAD line, the big RETRO XR, the
 ## small RETRO XR, VIDEO CASSETTE RECORDER. LOD0 and LOD1 share a layout; LOD2's is its own.

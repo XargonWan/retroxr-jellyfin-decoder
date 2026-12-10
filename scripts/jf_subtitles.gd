@@ -13,7 +13,7 @@ var cues: Array = []
 ## Parse a whole WebVTT or SRT file. Garbage in, empty out (never an error: a bad track is just
 ## a track with no words).
 static func parse(raw: String) -> RefCounted:
-	var out: RefCounted = load("res://mods/xenu.jellyfin/scripts/jf_subtitles.gd").new()
+	var out: RefCounted = load("res://mods/xargon.jellyfin/scripts/jf_subtitles.gd").new()
 	var text := raw.replace("\r\n", "\n").replace("\r", "\n")
 	if text.begins_with("﻿"):
 		text = text.substr(1)

@@ -6,8 +6,9 @@
 ## users, now_playing).
 extends FloatingObjectPanel3D
 
-const PANEL_SCENE := preload("res://mods/xenu.jellyfin/scenes/decoder_options_panel.tscn")
-const Config := preload("res://mods/xenu.jellyfin/scripts/jf_config.gd")
+const PANEL_SCENE := preload("res://mods/xargon.jellyfin/scenes/decoder_options_panel.tscn")
+const Config := preload("res://mods/xargon.jellyfin/scripts/jf_config.gd")
+const Central := preload("res://mods/xargon.jellyfin/scripts/jf_central.gd")
 const NODE_NAME := "DecoderOptionsPanel"
 ## How far above the box's origin the menu hangs. The base class's own anchor (straight up, then lifted clear
 ## of the box's top) is right for a thing that stands on a table: the first version hung it BESIDE the box at
@@ -98,7 +99,8 @@ func _refresh() -> void:
 		return
 	var s: Dictionary = Config.load_all()
 	ui.populate({
-		"server": str(s.get("server", "")),
+		"server": Central.server_url() if Central.supported() else str(s.get("server", "")),
+		"central": Central.supported(),
 		"method": str(s.get("method", "quick")),
 		"link": str(_decoder.get("link")),
 		"status": str(_decoder.call("status_text")),

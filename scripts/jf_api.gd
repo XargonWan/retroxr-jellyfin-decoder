@@ -57,10 +57,27 @@ static func stream_url(base: String, item_id: String, token: String, media_sourc
 			["api_key", token]])]
 
 
+## The same without the server and the credential (the game's connection adds both when it opens the address).
+static func stream_path(item_id: String, media_source_id: String = "", play_session_id: String = "") -> String:
+	return "/Videos/%s/stream?%s" % [item_id, _q([
+			["static", "true"], ["MediaSourceId", media_source_id], ["PlaySessionId", play_session_id]])]
+
+
 ## Transcoded HLS, used when direct play fails or a track must be picked by the server.
 ## Indices are Jellyfin's MediaStream indices; -1 leaves the choice to the server.
 static func hls_url(base: String, item_id: String, token: String, media_source_id: String = "",
 		audio_index: int = -1, subtitle_index: int = -1, start_ticks: int = 0, play_session_id: String = "") -> String:
+	return base + _hls_tail(item_id, token, media_source_id, audio_index, subtitle_index, start_ticks, play_session_id)
+
+
+## The same without the server and the credential (see stream_path).
+static func hls_path(item_id: String, media_source_id: String = "", audio_index: int = -1,
+		subtitle_index: int = -1, start_ticks: int = 0, play_session_id: String = "") -> String:
+	return _hls_tail(item_id, "", media_source_id, audio_index, subtitle_index, start_ticks, play_session_id)
+
+
+static func _hls_tail(item_id: String, token: String, media_source_id: String, audio_index: int,
+		subtitle_index: int, start_ticks: int, play_session_id: String) -> String:
 	var pairs: Array = [["MediaSourceId", media_source_id], ["PlaySessionId", play_session_id], ["api_key", token],
 			["VideoCodec", "h264"], ["AudioCodec", "aac"], ["SegmentContainer", "ts"]]
 	if audio_index >= 0:
@@ -70,7 +87,7 @@ static func hls_url(base: String, item_id: String, token: String, media_source_i
 		pairs.append(["SubtitleMethod", "Encode"])
 	if start_ticks > 0:
 		pairs.append(["StartTimeTicks", str(start_ticks)])
-	return "%s/Videos/%s/master.m3u8?%s" % [base, item_id, _q(pairs)]
+	return "/Videos/%s/master.m3u8?%s" % [item_id, _q(pairs)]
 
 
 ## Whether a URL points at this machine or the local network (a bigger network cache is for the others).

@@ -9,7 +9,7 @@
 ## cells become a dim panel instead of opaque black, so the film shows between the words.
 extends Control
 
-const Pages = preload("res://mods/xenu.jellyfin/scripts/jf_pages.gd")
+const Pages = preload("res://mods/xargon.jellyfin/scripts/jf_pages.gd")
 
 const COLS := 40
 const ROWS := 24

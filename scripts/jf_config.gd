@@ -1,5 +1,5 @@
 ## Where the decoder keeps what it needs between launches: the server, who signed in, and the
-## token that sign-in gave. One file for the mod (`user://mods/xenu.jellyfin/settings.json`), never
+## token that sign-in gave. One file for the mod (`user://mods/xargon.jellyfin/settings.json`), never
 ## the room's save slot: slots are shared, a token is a key to somebody's library.
 ##
 ## THE PASSWORD IS NEVER WRITTEN. It lives in the menu's field while it is typed and in the one
@@ -10,8 +10,8 @@
 ## real file.
 extends RefCounted
 
-const MOD_ID := "xenu.jellyfin"
-const FILE := "user://mods/xenu.jellyfin/settings.json"
+const MOD_ID := "xargon.jellyfin"
+const FILE := "user://mods/xargon.jellyfin/settings.json"
 
 ## "quick" = Quick Connect, "password" = user + password.
 const METHODS := ["quick", "password"]

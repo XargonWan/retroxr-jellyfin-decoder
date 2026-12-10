@@ -2,7 +2,7 @@
 
 Written for RetroXR's developer, after "let me know if you find anything lacking in the API".
 
-The mod is `xenu.jellyfin` (`~/gits/retroxr-jellyfin-decoder`): a VCR-like box that signs in to a Jellyfin server,
+The mod is `xargon.jellyfin` (`~/gits/retroxr-jellyfin-decoder`): a VCR-like box that signs in to a Jellyfin server,
 shows its libraries on the TV as a Teletext service, and plays the pick. It is built entirely as a mod, on the
 VCR's own scene, with a clone of the TV remote. 428 test cases pass (pure logic, a fake Jellyfin server over real
 HTTP, the object in the real game, the remote). Everything below is something that cost us code or a day, with the
@@ -61,7 +61,7 @@ public: fine) and then had to:
 ## 4. Companions spawned together; state that survives a save -- small
 
 - A mod object cannot ask for a second object to be spawned with it. The decoder and its remote are two spawn-menu
-  entries; the player has to know. Proposal: `register_object(type, scene, {"label": ..., "with": ["xenu.jellyfin:remote"]})`.
+  entries; the player has to know. Proposal: `register_object(type, scene, {"label": ..., "with": ["xargon.jellyfin:remote"]})`.
 - A mod object saves its type and pose only. Settings go in `api.store()` (right for credentials) but anything per-object
   (is it switched on, which page was it on, the VHS switch) cannot be saved with the room. Proposal: optional
   `func save_state() -> Dictionary` / `func load_state(d)` on the node, written beside the pose (values only).
@@ -69,7 +69,7 @@ public: fine) and then had to:
 ## 5. Developing a mod from its own repository -- medium, helps every mod author
 
 The loader requires `res://mods/<id>/...`, so a mod in its own repo is symlinked into a checkout
-(`RetroXR/mods/xenu.jellyfin -> ~/gits/retroxr-jellyfin-decoder`). That works, and `docs/modding.md` says why. Friction:
+(`RetroXR/mods/xargon.jellyfin -> ~/gits/retroxr-jellyfin-decoder`). That works, and `docs/modding.md` says why. Friction:
 
 - The checkout's class cache goes stale (`PokeWake`, `VRSlider` "not declared") until `--editor --quit` is run, which
   dirties tracked `.import` files (GLBs that are Git LFS pointers) that then have to be checked out again.

@@ -8,8 +8,8 @@
 ## Reachability is logged on its changes only; the token is never logged.
 extends Node
 
-const Api = preload("res://mods/xenu.jellyfin/scripts/jf_api.gd")
-const Config = preload("res://mods/xenu.jellyfin/scripts/jf_config.gd")
+const Api = preload("res://mods/xargon.jellyfin/scripts/jf_api.gd")
+const Config = preload("res://mods/xargon.jellyfin/scripts/jf_config.gd")
 
 signal auth_failed
 signal reachable_changed(reachable: bool)
@@ -28,6 +28,9 @@ var token: String = ""
 var user_id: String = ""
 var device_id: String = ""
 var reachable: bool = true
+## The game's own connection (`api.media_servers()`), when this RetroXR has global connectors and Jellyfin is set up in
+## them: every call goes through it, as the player, and no token is held here (see jf_central.gd).
+var central: Object = null
 
 var _qc_secret := ""
 var _qc_timer: Timer = null
@@ -47,7 +50,22 @@ func configure(server: String, access_token: String = "", uid: String = "") -> v
 	user_id = uid
 
 
+## Use the game's connection instead of a sign-in of our own.
+func configure_central(ms: Object) -> void:
+	central = ms
+	base = Api.normalize_server(str(ms.server_url("jellyfin")))
+	token = ""
+	user_id = str((ms.account("jellyfin") as Dictionary).get("user_id", ""))
+	device_id = str((ms.account("jellyfin") as Dictionary).get("device_id", device_id))
+
+
+func is_central() -> bool:
+	return central != null
+
+
 func has_login() -> bool:
+	if central != null:
+		return not user_id.is_empty()
 	return not token.is_empty() and not user_id.is_empty()
 
 
@@ -69,6 +87,9 @@ func request(method: int, path: String, body: Variant, cb: Callable, raw: bool =
 	if base.is_empty():
 		_call(cb, false, "no server address", 0)
 		return
+	if central != null:
+		_central_request(method, path, body, cb, raw)
+		return
 	var http := HTTPRequest.new()
 	http.use_threads = true
 	http.timeout = TIMEOUT_SECONDS
@@ -88,6 +109,43 @@ func request(method: int, path: String, body: Variant, cb: Callable, raw: bool =
 		print("[Jellyfin] request not sent (%s): error %d" % [Api.redact(url), err])
 		_set_reachable(false)
 		_call(cb, false, "request failed (%d)" % err, 0)
+
+
+## The same call made by the game's own connection: it signs it, we only see the answer. A subtitle (`raw`) comes
+## back as a file, which is read and removed.
+func _central_request(method: int, path: String, body: Variant, cb: Callable, raw: bool) -> void:
+	_inflight += 1
+	var res: Dictionary
+	var tmp := ""
+	if raw:
+		tmp = "user://jellyfin_text_%d.tmp" % Time.get_ticks_usec()
+		res = await central.download("jellyfin", self, path, tmp)
+	else:
+		res = await central.request("jellyfin", self, path, method, body)
+	_inflight -= 1
+	var code := int(res.get("code", 0))
+	var ok := bool(res.get("ok", false))
+	var data: Variant = res.get("data", null)
+	if raw:
+		data = FileAccess.get_file_as_string(tmp) if ok and FileAccess.file_exists(tmp) else ""
+		if tmp != "" and FileAccess.file_exists(tmp):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+	if code == 0:
+		print("[Jellyfin] %s: no answer through the game's connection (%s)" % [Api.redact(path), str(res.get("error", ""))])
+		_set_reachable(false)
+		_call(cb, false, str(res.get("error", "no answer from the server")), 0)
+		return
+	_set_reachable(true)
+	if code == 401 or code == 403:
+		print("[Jellyfin] %s: refused (%d) -- the game's sign-in" % [Api.redact(path), code])
+		auth_failed.emit()
+		_call(cb, false, str(res.get("error", "")), code)
+		return
+	if not ok:
+		print("[Jellyfin] %s: HTTP %d" % [Api.redact(path), code])
+		_call(cb, false, str(res.get("error", "")), code)
+		return
+	_call(cb, true, ({} if data == null else data), code)
 
 
 func _on_done(url: String, result: int, code: int, bytes: PackedByteArray, cb: Callable, raw: bool) -> void:

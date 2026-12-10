@@ -5,7 +5,7 @@
 ## build() gives a MeshInstance3D sized in metres. The ArrayMesh is made once and shared by every instance.
 extends RefCounted
 
-const FILE := "res://mods/xenu.jellyfin/assets/jellyfin_logo.json"
+const FILE := "res://mods/xargon.jellyfin/assets/jellyfin_logo.json"
 
 static var _mesh: ArrayMesh = null
 static var _data: Dictionary = {}

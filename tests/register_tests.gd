@@ -27,16 +27,16 @@ func _game_has_electronics() -> bool:
 
 
 func _run() -> void:
-	var json: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://mods/xenu.jellyfin/mod.json"))
+	var json: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://mods/xargon.jellyfin/mod.json"))
 	_check(json is Dictionary, "mod.json parses")
 	var manifest := ModManifest.parse(json as Dictionary)
-	_check(manifest != null and manifest.id == "xenu.jellyfin", "the manifest is valid and named xenu.jellyfin")
+	_check(manifest != null and manifest.id == "xargon.jellyfin", "the manifest is valid and named xargon.jellyfin")
 	_check(manifest.claims.is_empty(), "it claims no shipped file")
 	var script := load(manifest.entry) as GDScript
 	_check(script != null, "the entry script loads")
 	var api := ModApi.new(manifest, ModHooks.new(get_tree()))
 	(script.new() as RetroMod).register(api)
-	for type in ["xenu.jellyfin:decoder", "xenu.jellyfin:remote"]:
+	for type in ["xargon.jellyfin:decoder", "xargon.jellyfin:remote"]:
 		_check(ScenePersistence.is_mod_object(type), "%s is a registered object" % type)
 		var scene_path := ScenePersistence.mod_object_scene(type)
 		_check(load(scene_path) is PackedScene, "%s's scene loads" % type)
@@ -51,15 +51,15 @@ func _run() -> void:
 	for row in tab_rows:
 		tokens.append(str(row[1]))
 	var tab_name := "Electronics" if has_tab else "Objects"
-	_check("mod:xenu.jellyfin:decoder" in tokens, "the %s tab spawns the decoder as mod:xenu.jellyfin:decoder" % tab_name)
-	_check("mod:xenu.jellyfin:remote" in tokens, "the %s tab spawns the remote" % tab_name)
+	_check("mod:xargon.jellyfin:decoder" in tokens, "the %s tab spawns the decoder as mod:xargon.jellyfin:decoder" % tab_name)
+	_check("mod:xargon.jellyfin:remote" in tokens, "the %s tab spawns the remote" % tab_name)
 	_check(script.call("game_has_tab", "electronics") == has_tab, "the mod's own look at the game's tabs agrees (%s)" % has_tab)
 	_check((script.call("menu_for", "X") as Dictionary).has("tab") == has_tab, "the tab is named only when the game has it")
 	if has_tab:
 		var on_objects := []
 		for row in SpawnCatalog.objects():
 			on_objects.append(str(row[1]))
-		_check(not ("mod:xenu.jellyfin:decoder" in on_objects), "the decoder is on Electronics alone, not on Objects too")
+		_check(not ("mod:xargon.jellyfin:decoder" in on_objects), "the decoder is on Electronics alone, not on Objects too")
 	else:
 		_check(true, "an older game has no tabs: nothing to be on twice")
 	print("[jf-reg] %d cases, %d failed" % [_cases, _failed])

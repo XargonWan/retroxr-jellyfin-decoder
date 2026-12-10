@@ -6,10 +6,11 @@
 ##   python3 tests/run_net_tests.py --scene tests/decoder_tests.tscn
 extends Node
 
-const Api = preload("res://mods/xenu.jellyfin/scripts/jf_api.gd")
-const Pages = preload("res://mods/xenu.jellyfin/scripts/jf_pages.gd")
-const LogoMesh = preload("res://mods/xenu.jellyfin/scripts/logo_mesh.gd")
-const Livery = preload("res://mods/xenu.jellyfin/scripts/decoder_livery.gd")
+const Api = preload("res://mods/xargon.jellyfin/scripts/jf_api.gd")
+const Pages = preload("res://mods/xargon.jellyfin/scripts/jf_pages.gd")
+const LogoMesh = preload("res://mods/xargon.jellyfin/scripts/logo_mesh.gd")
+const Livery = preload("res://mods/xargon.jellyfin/scripts/decoder_livery.gd")
+const Central = preload("res://mods/xargon.jellyfin/scripts/jf_central.gd")
 
 const EXPECTED_CASES := 156
 
@@ -102,12 +103,15 @@ func _ready() -> void:
 
 func _run() -> void:
 	var url := OS.get_environment("XENU_JF_URL")
-	var scene: PackedScene = load("res://mods/xenu.jellyfin/scenes/jellyfin_decoder.tscn")
+	var scene: PackedScene = load("res://mods/xargon.jellyfin/scenes/jellyfin_decoder.tscn")
 	_check(scene != null, "the decoder scene loads")
 	if scene == null or url.is_empty():
 		print("[jf-obj] FAIL no scene or no XENU_JF_URL")
 		get_tree().quit(1)
 		return
+	# The mod is mounted by the game under test and has taken the PLAYER's own connection (jf_central.gd): this suite runs
+	# the decoder's own sign-in, the one an older RetroXR uses. The other leg is _central_mode() at the end.
+	Central.ms = null
 	_d = scene.instantiate()
 	add_child(_d)
 	_d.ignore_gravity = true
@@ -426,3 +430,4 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	get_tree().quit(1 if _failed > 0 else 0)
+

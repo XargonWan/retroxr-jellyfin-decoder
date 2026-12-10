@@ -16,9 +16,9 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GODOT = os.environ.get("GODOT", os.path.expanduser("~/Godot/Godot_v4.7.2-stable_linux.x86_64"))
+GODOT = os.environ.get("GODOT", os.path.expanduser("~/Godot/Godot_v4.8-retroxr_linux.x86_64"))
 PROJECT = os.environ.get("RETROXR_PROJECT", os.path.expanduser("~/gits/RetroXR-xargon/RetroXR"))
-MOD = "res://mods/xenu.jellyfin/"
+MOD = "res://mods/xargon.jellyfin/"
 
 
 def make_video(tmp):

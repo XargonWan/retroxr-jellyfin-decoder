@@ -2,7 +2,7 @@
 ## script, untouched). Runs before the remote dresses its keys, so the model's levels are pinned first.
 extends Node
 
-const Livery = preload("res://mods/xenu.jellyfin/scripts/decoder_livery.gd")
+const Livery = preload("res://mods/xargon.jellyfin/scripts/decoder_livery.gd")
 
 
 func _ready() -> void:

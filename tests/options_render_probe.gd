@@ -1,8 +1,8 @@
 ## Renders the TAB menu page with sample states to PNGs (windowed):
-##   OUT=dir godot --path RetroXR --resolution 560x620 --position 20,20 res://mods/xenu.jellyfin/tests/options_render_probe.tscn
+##   OUT=dir godot --path RetroXR --resolution 560x620 --position 20,20 res://mods/xargon.jellyfin/tests/options_render_probe.tscn
 extends Node
 
-const Ui = preload("res://mods/xenu.jellyfin/scripts/decoder_options_2d.gd")
+const Ui = preload("res://mods/xargon.jellyfin/scripts/decoder_options_2d.gd")
 
 
 func _ready() -> void:

@@ -10,8 +10,8 @@
 ## film keeps moving under it.
 extends Node
 
-const Canvas = preload("res://mods/xenu.jellyfin/scripts/teletext_canvas.gd")
-const Pages = preload("res://mods/xenu.jellyfin/scripts/jf_pages.gd")
+const Canvas = preload("res://mods/xargon.jellyfin/scripts/teletext_canvas.gd")
+const Pages = preload("res://mods/xargon.jellyfin/scripts/jf_pages.gd")
 
 const SIZE := Vector2i(512, 384)
 

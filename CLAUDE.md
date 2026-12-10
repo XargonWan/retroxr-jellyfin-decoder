@@ -1,11 +1,15 @@
-# CLAUDE.md -- Jellyfin Decoder (RetroXR mod, id `xenu.jellyfin`)
+# CLAUDE.md -- Jellyfin Decoder (RetroXR mod, id `xargon.jellyfin`)
 
 A VCR-like decoder that signs in to a Jellyfin server (Quick Connect or user + password) and
 shows its libraries on the TV as a Teletext / Televideo service, then plays the pick.
 
 **Not a Godot project on its own.** It is authored inside a RetroXR checkout, through a symlink:
-`RetroXR/mods/xenu.jellyfin -> /home/xargon/gits/retroxr-jellyfin-decoder` (`RetroXR/mods/` is
+`RetroXR/mods/xargon.jellyfin -> /home/xargon/gits/retroxr-jellyfin-decoder` (`RetroXR/mods/` is
 gitignored there). Scenes only resolve with the game's real classes and autoloads.
+
+## Renamed from `xenu.jellyfin` (2026-12-08)
+
+The id is `xargon.jellyfin` now, and it is written into the player's things: object types in saved rooms, the data folder, the room folders. `scripts/legacy_ids.gd` (called first in `register`, once, marked by `.legacy_ids_done`) moves them: the data folder is renamed whole, the `"xenu.jellyfin:"` and `res://mods/xenu.jellyfin/` strings in `user://scenes/**.json` are rewritten, room folders named by id are renamed. `user://mods.json` is the game's and is left alone: the renamed mod arrives switched off. The old pack, if still installed, is a SECOND mod: it must be removed. `tests/legacy_ids_tests.gd` (pure, a scratch folder). Do not write the old id anywhere else; the `XENU_*` environment variables of the probes are not ids and kept their names.
 
 ## Plan
 
@@ -21,6 +25,14 @@ mod; phase 2 (only if the RetroXR developer approves) moves it into the base gam
   (pages 777 subtitles / 778 audio), renders 24 lines of 40 columns.
 - `scripts/jf_subtitles.gd` -- pure: WebVTT/SRT cues, `line_at(t)` / `recent(t)`.
 - `scripts/jf_config.gd` (settings file, never the password), `jf_client.gd` (REST + Quick Connect).
+- `scripts/jf_central.gd` -- **the game's own connection** (2026-12-09): a RetroXR whose ModApi has `media_servers()` signs in to Jellyfin
+  once, in OPTIONS > Connectors, and answers for every object (`account/request/download/open_url`; the token never leaves it).
+  `mod_main.gd` hands it to `Central.adopt(api)`; with it, `JfClient.configure_central` routes every call through the game, the
+  decoder connects by itself (`need_connector` while Jellyfin is not set up there; it looks again every 3 s), opens streams with
+  `ms.open_url(path)` (`Api.stream_path` / `hls_path`, no key in them) and its menu has NO server, Quick Connect or password
+  (`decoder_options_2d.gd` shows a note). A RetroXR without `media_servers()` keeps all of that exactly as before: the own
+  sign-in is the old-build fallback, do not remove it. `tests/central_tests.tscn`, `client_tests` `central:` cases, `pure_tests`.
+  `decoder_tests` sets `Central.ms = null` first (the mounted mod has adopted the player's REAL connection otherwise).
 - `scripts/jf_player.gd` (the engine seam) + `jf_vlc_player.gd` (libVLC). ExoPlayer comes behind the same seam.
 - `scripts/teletext_canvas.gd` + `teletext_view.gd` -- the page as a 512x384 SubViewport texture (UPDATE_ONCE).
 - `scripts/jellyfin_decoder.gd` -- the object: a `MediaTransport` on the VCR's own scene (`scenes/jellyfin_decoder.tscn`
@@ -81,7 +93,7 @@ files** (the TV, AV switch and cassette GLBs are Git LFS pointers in this checko
   1. the version is COMPUTED from the commits since the last release (`tools/release_notes.py --next-version`): `feat` = minor,
      `fix`/`perf` = patch, `!` or `BREAKING CHANGE:` = major (minor while 0); `chore`/`docs`/`ci`/`test`/`res` release nothing.
      **Do not bump `mod.json` by hand** (it counts only for a first release);
-  2. it tests the publisher (`tests/publish_modio_test.py`, `tests/release_version_test.py`), packs `dist/xenu.jellyfin-<v>.zip`,
+  2. it tests the publisher (`tests/publish_modio_test.py`, `tests/release_version_test.py`), packs `dist/xargon.jellyfin-<v>.zip`,
      writes the changelog, creates the GitHub release `v<v>`, then publishes the same zip + changelog on mod.io
      (`tools/publish_modio.py`, secret `MODIO_PAT`; never changes visibility; a mod that does not exist there is created
      PRIVATE with the README as description and `res/thumbnail.png` as logo; game id fixed, https://mod.io/g/retroxr/;
@@ -94,8 +106,8 @@ files** (the TV, AV switch and cassette GLBs are Git LFS pointers in this checko
 - `res/` holds `thumbnail.png` (16:9, >= 512x288; `pack_mod.py` puts it at the zip's root and leaves the rest of `res/` out) and
   `screenshotN.png`. The README.md starts with the thumbnail (before the title) and has a Screenshots section.
   Make a screenshot during tests (windowed probe, see above) whenever the look changes.
-- Pack locally: `python3 tools/pack_mod.py --version <v> --out build/xenu.jellyfin-<v>.zip` (reads it back the way the loader
-  does). **After every implementation cycle deploy the zip to `~/retroxr/mods/xenu.jellyfin.zip`** so the user can test.
+- Pack locally: `python3 tools/pack_mod.py --version <v> --out build/xargon.jellyfin-<v>.zip` (reads it back the way the loader
+  does). **After every implementation cycle deploy the zip to `~/retroxr/mods/xargon.jellyfin.zip`** so the user can test.
   Never publish to mod.io from here (the CI does).
 
 ## Rules that bit before

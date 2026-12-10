@@ -5,7 +5,7 @@
 ##   python3 tests/run_net_tests.py --scene tests/resume_tests.tscn --no-range
 extends Node
 
-const Pages = preload("res://mods/xenu.jellyfin/scripts/jf_pages.gd")
+const Pages = preload("res://mods/xargon.jellyfin/scripts/jf_pages.gd")
 
 const EXPECTED_CASES := 10
 
@@ -40,7 +40,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_d = (load("res://mods/xenu.jellyfin/scenes/jellyfin_decoder.tscn") as PackedScene).instantiate()
+	_d = (load("res://mods/xargon.jellyfin/scenes/jellyfin_decoder.tscn") as PackedScene).instantiate()
 	add_child(_d)
 	_d.ignore_gravity = true
 	_d.freeze = true

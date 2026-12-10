@@ -7,8 +7,10 @@
 ## The type strings are written into save slots; they are permanent once anyone has used them.
 extends RetroMod
 
-const DECODER_TYPE := "xenu.jellyfin:decoder"
-const REMOTE_TYPE := "xenu.jellyfin:remote"
+const DECODER_TYPE := "xargon.jellyfin:decoder"
+const REMOTE_TYPE := "xargon.jellyfin:remote"
+const LegacyIds := preload("res://mods/xargon.jellyfin/scripts/legacy_ids.gd")
+const Central := preload("res://mods/xargon.jellyfin/scripts/jf_central.gd")
 
 
 ## Where the box goes on the SPAWN menu: the Electronics tab of a RetroXR that has one (the "tab" of a prop's menu,
@@ -38,9 +40,13 @@ static func menu_for(label: String) -> Dictionary:
 
 
 func register(api: ModApi) -> void:
+	# First of all: the data of the xenu.jellyfin this mod used to be published as, before anything reads it.
+	LegacyIds.migrate()
 	api.log_line("registering")
-	api.register_object(DECODER_TYPE, "res://mods/xenu.jellyfin/scenes/jellyfin_decoder.tscn",
+	# The game's own Jellyfin connection, when it has one (older builds: the decoder's own sign-in).
+	Central.adopt(api)
+	api.register_object(DECODER_TYPE, "res://mods/xargon.jellyfin/scenes/jellyfin_decoder.tscn",
 		menu_for("Jellyfin Decoder"))
 	# The handset for it: the game's own TV remote, dressed with the logo (it drives the decoder through RemoteTarget) (see remote_livery.gd and decoder_remote.gd).
-	api.register_object(REMOTE_TYPE, "res://mods/xenu.jellyfin/scenes/jellyfin_remote.tscn",
+	api.register_object(REMOTE_TYPE, "res://mods/xargon.jellyfin/scenes/jellyfin_remote.tscn",
 		menu_for("Jellyfin Decoder Remote"))

@@ -1,9 +1,9 @@
 ## The decoder and the remote, rendered on a TRANSPARENT background, for artwork (windowed):
-##   OUT=dir godot --path RetroXR --resolution 1280x720 --position 20,20 res://mods/xenu.jellyfin/tests/elements_render_probe.tscn
+##   OUT=dir godot --path RetroXR --resolution 1280x720 --position 20,20 res://mods/xargon.jellyfin/tests/elements_render_probe.tscn
 extends Node
 
-const DECODER := "res://mods/xenu.jellyfin/scenes/jellyfin_decoder.tscn"
-const REMOTE := "res://mods/xenu.jellyfin/scenes/jellyfin_remote.tscn"
+const DECODER := "res://mods/xargon.jellyfin/scenes/jellyfin_decoder.tscn"
+const REMOTE := "res://mods/xargon.jellyfin/scenes/jellyfin_remote.tscn"
 
 
 func _ready() -> void:

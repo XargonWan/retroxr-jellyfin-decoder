@@ -7,7 +7,7 @@
 ## others: a fingertip, the laser or a click; the shape of the ray's box IS the cap.
 extends RefCounted
 
-const Livery = preload("res://mods/xenu.jellyfin/scripts/decoder_livery.gd")
+const Livery = preload("res://mods/xargon.jellyfin/scripts/decoder_livery.gd")
 
 ## The caps are the model's own keys' size and plastic; where the cross stands is the livery's (the strip's right end).
 const CAP_COLOR := Color(0.66, 0.67, 0.70)

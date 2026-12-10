@@ -1,18 +1,19 @@
 ## Pure-logic tests: URLs, headers, parsing (jf_api) and the teletext navigation model (jf_pages).
 ## Touches no node and no extension, so it runs anywhere Godot does:
 ##
-##   godot --headless --path RetroXR --script res://mods/xenu.jellyfin/tests/pure_tests.gd
+##   godot --headless --path RetroXR --script res://mods/xargon.jellyfin/tests/pure_tests.gd
 ##
 ## EXPECTED_CASES guards against a script error that stops the run early and still prints
 ## "0 failed".
 extends SceneTree
 
-const Api = preload("res://mods/xenu.jellyfin/scripts/jf_api.gd")
-const Pages = preload("res://mods/xenu.jellyfin/scripts/jf_pages.gd")
-const LogoMesh = preload("res://mods/xenu.jellyfin/scripts/logo_mesh.gd")
-const Subs = preload("res://mods/xenu.jellyfin/scripts/jf_subtitles.gd")
+const Api = preload("res://mods/xargon.jellyfin/scripts/jf_api.gd")
+const Pages = preload("res://mods/xargon.jellyfin/scripts/jf_pages.gd")
+const LogoMesh = preload("res://mods/xargon.jellyfin/scripts/logo_mesh.gd")
+const Subs = preload("res://mods/xargon.jellyfin/scripts/jf_subtitles.gd")
+const Central = preload("res://mods/xargon.jellyfin/scripts/jf_central.gd")
 
-const EXPECTED_CASES := 181
+const EXPECTED_CASES := 188
 
 var _cases := 0
 var _failed := 0
@@ -43,6 +44,7 @@ func _init() -> void:
 	_reports()
 	_osk()
 	_lan()
+	_central()
 	_logo()
 	print("[jf-test] %d cases, %d failed" % [_cases, _failed])
 	if _cases != EXPECTED_CASES:
@@ -428,6 +430,22 @@ func _osk() -> void:
 	r.cursor = 3
 	r.select()
 	_eq(r.page, Pages.PAGE_SEARCH, "the Search row of the index opens the keyboard")
+
+
+## A RetroXR with global connectors opens the stream itself, adding the server and the credential: the decoder hands it
+## the path alone, never a token.
+func _central() -> void:
+	_eq(Api.stream_path("ID1", "MS1", "PS"), "/Videos/ID1/stream?static=true&MediaSourceId=MS1&PlaySessionId=PS", "central: stream path")
+	_check(not Api.stream_path("ID1", "MS1").contains("api_key"), "central: no credential in the stream path")
+	_eq(Api.stream_url("http://s", "I", "tok", "M", "P"), "http://s" + Api.stream_path("I", "M", "P") + "&api_key=tok", "the stream address is the path plus server and key")
+	var hp := Api.hls_path("I", "M", 2, 5, 600000000, "P")
+	_check(hp.begins_with("/Videos/I/master.m3u8?") and not hp.contains("api_key"), "central: hls path, no credential")
+	_check(Api.hls_url("http://s", "I", "t", "M").contains("api_key=t"), "the own-sign-in hls address still carries the token")
+	# A build with no `media_servers()` keeps the decoder's own sign-in; one with it adopts the game's.
+	Central.adopt(RefCounted.new())
+	_check(not Central.supported() and not Central.available(), "an older RetroXR: no global connectors")
+	_eq(Central.server_url(), "", "and no server of the game's")
+	Central.ms = null
 
 
 func _lan() -> void:

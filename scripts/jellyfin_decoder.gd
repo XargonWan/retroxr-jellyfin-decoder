@@ -19,21 +19,22 @@
 ## Local only: no net_get_state, so a netplay peer sees the box and not what it plays.
 extends MediaTransport
 
-const Api = preload("res://mods/xenu.jellyfin/scripts/jf_api.gd")
-const Config = preload("res://mods/xenu.jellyfin/scripts/jf_config.gd")
-const Client = preload("res://mods/xenu.jellyfin/scripts/jf_client.gd")
-const Pages = preload("res://mods/xenu.jellyfin/scripts/jf_pages.gd")
-const Subs = preload("res://mods/xenu.jellyfin/scripts/jf_subtitles.gd")
-const PlayerBase = preload("res://mods/xenu.jellyfin/scripts/jf_player.gd")
-const VlcEngine = preload("res://mods/xenu.jellyfin/scripts/jf_vlc_player.gd")
-const TeletextView = preload("res://mods/xenu.jellyfin/scripts/teletext_view.gd")
-const Keys = preload("res://mods/xenu.jellyfin/scripts/decoder_keys.gd")
+const Api = preload("res://mods/xargon.jellyfin/scripts/jf_api.gd")
+const Config = preload("res://mods/xargon.jellyfin/scripts/jf_config.gd")
+const Client = preload("res://mods/xargon.jellyfin/scripts/jf_client.gd")
+const Central = preload("res://mods/xargon.jellyfin/scripts/jf_central.gd")
+const Pages = preload("res://mods/xargon.jellyfin/scripts/jf_pages.gd")
+const Subs = preload("res://mods/xargon.jellyfin/scripts/jf_subtitles.gd")
+const PlayerBase = preload("res://mods/xargon.jellyfin/scripts/jf_player.gd")
+const VlcEngine = preload("res://mods/xargon.jellyfin/scripts/jf_vlc_player.gd")
+const TeletextView = preload("res://mods/xargon.jellyfin/scripts/teletext_view.gd")
+const Keys = preload("res://mods/xargon.jellyfin/scripts/decoder_keys.gd")
 ## The VHS look is the DECK's (the TV owns the tube: scanlines, mask, glass): a deck hands the set a stage and the
 ## set runs it, as the VCR does. This is the VCR's own shader and its default values.
 const VHS_SHADER := preload("res://Shaders/vcr_effect.gdshader")
-const RemoteCells = preload("res://mods/xenu.jellyfin/scripts/decoder_remote.gd")
-const Livery = preload("res://mods/xenu.jellyfin/scripts/decoder_livery.gd")
-const OptionsPanel = preload("res://mods/xenu.jellyfin/scripts/decoder_options_panel.gd")
+const RemoteCells = preload("res://mods/xargon.jellyfin/scripts/decoder_remote.gd")
+const Livery = preload("res://mods/xargon.jellyfin/scripts/decoder_livery.gd")
+const OptionsPanel = preload("res://mods/xargon.jellyfin/scripts/decoder_options_panel.gd")
 
 signal status_changed
 ## Who can sign in, once the server has been asked (Array of {Id, Name}).
@@ -69,6 +70,7 @@ var display_name := "Jellyfin Decoder"
 var game_label := ""
 var mode: int = Mode.MENU
 ## "idle" | "need_server" | "checking" | "need_login" | "quick_code" | "signing_in" | "ready" | "error"
+## | "need_connector" (a RetroXR with global connectors, Jellyfin not set up in OPTIONS > Connectors)
 var link := "idle"
 var link_text := "Not connected"
 var server_name := ""
@@ -84,6 +86,8 @@ var _vhs_params := {
 }
 
 var _client: Node = null
+## While the connector is not set up: how long until the next look (it is set up elsewhere, in the game's menu).
+var _connector_wait := 0.0
 var _pages: RefCounted = null
 var _view: Node = null
 var _player: PlayerBase = null
@@ -343,6 +347,11 @@ func status_ok() -> bool:
 func _maybe_connect() -> void:
 	if not is_powered_on() or link in ["checking", "quick_code", "signing_in"]:
 		return
+	if Central.supported():
+		# The game's connection is the only one: no address or sign-in of the decoder's own.
+		if link != "ready":
+			connect_now()
+		return
 	var s := Config.load_all()
 	if str(s.get("server", "")).is_empty():
 		_set_link("need_server", "No server address yet: open the menu (TAB) and enter it")
@@ -353,6 +362,9 @@ func _maybe_connect() -> void:
 
 
 func connect_now() -> void:
+	if Central.supported():
+		_connect_central()
+		return
 	var s := Config.load_all()
 	_client.configure(str(s.get("server", "")), str(s.get("access_token", "")), str(s.get("user_id", "")))
 	if _client.base.is_empty():
@@ -371,10 +383,30 @@ func connect_now() -> void:
 			_set_link("need_login", "%s found. Sign in from the menu (TAB)" % (server_name if server_name != "" else "Server")))
 
 
+## A RetroXR with global connectors: the server and the account are the player's, set in OPTIONS > Connectors, and every
+## call is made by the game (jf_client.gd, central mode). Nothing is asked or stored here.
+func _connect_central() -> void:
+	if not Central.available():
+		_client.central = null
+		_set_link("need_connector", "Jellyfin is not set up. Add it in OPTIONS > Connectors")
+		return
+	_client.configure_central(Central.ms)
+	_set_link("checking", "Contacting %s ..." % _client.base)
+	_client.ping(func(ok: bool, data: Variant, _code: int) -> void:
+		if not ok:
+			_set_link("error", "Cannot reach %s" % _client.base)
+			return
+		server_name = str((data as Dictionary).get("ServerName", "")) if data is Dictionary else ""
+		_verify_login())
+
+
 func _verify_login() -> void:
-	user_name = str(Config.load_all().get("user_name", ""))
+	user_name = Central.user_name() if _client.is_central() else str(Config.load_all().get("user_name", ""))
 	_client.views(func(ok: bool, data: Variant, _code: int) -> void:
 		if not ok:
+			if _client.is_central():
+				_set_link("need_connector", "The server refused the sign-in. Sign in again in OPTIONS > Connectors")
+				return
 			Config.forget_login()
 			_client.token = ""
 			_client.user_id = ""
@@ -392,6 +424,9 @@ func load_users() -> void:
 
 ## The menu's "Save and connect".
 func ui_set_server(text: String) -> void:
+	if Central.supported():
+		print("[Jellyfin] %s: the server is the game's (OPTIONS > Connectors), the address is not taken here" % name)
+		return
 	Config.set_value("server", Api.normalize_server(text))
 	_client.cancel_quick_connect()
 	_client.token = ""
@@ -400,6 +435,8 @@ func ui_set_server(text: String) -> void:
 
 
 func ui_quick_connect() -> void:
+	if Central.supported():
+		return
 	if link not in ["need_login", "ready", "error", "quick_code"]:
 		return
 	_set_link("quick_code", "Asking for a Quick Connect code ...")
@@ -407,6 +444,8 @@ func ui_quick_connect() -> void:
 
 
 func ui_sign_in(username: String, password: String) -> void:
+	if Central.supported():
+		return
 	if username.strip_edges().is_empty():
 		_set_link("need_login", "Choose a user first")
 		return
@@ -415,6 +454,8 @@ func ui_sign_in(username: String, password: String) -> void:
 
 
 func ui_sign_out() -> void:
+	if Central.supported():
+		return
 	_stop_playback("signed out")
 	_client.cancel_quick_connect()
 	Config.forget_login()
@@ -450,6 +491,10 @@ func _on_sign_in_failed(message: String) -> void:
 
 func _on_auth_failed() -> void:
 	_stop_playback("the server refused the token")
+	if _client.is_central():
+		_pages.reset()
+		_set_link("need_connector", "The server refused the sign-in. Sign in again in OPTIONS > Connectors")
+		return
 	Config.forget_login()
 	_set_link("need_login", "The server refused the login. Sign in again from the menu (TAB)")
 
@@ -500,7 +545,7 @@ func _show_status() -> void:
 			[_qc_code, 3], ["", 7], ["SETTINGS > QUICK CONNECT", 6]])
 	else:
 		_pages.set_status("JELLYFIN", [["", 7], [link_text.to_upper(), 6 if link in ["checking", "signing_in", "quick_code"] else (1 if link == "error" else 3)],
-			["", 7], ["OPEN THE MENU (TAB) TO SET UP", 7] if link in ["need_server", "need_login"] else ["", 7]])
+			["", 7], ["OPEN THE MENU (TAB) TO SET UP", 7] if link in ["need_server", "need_login"] else (["SET UP IN OPTIONS > CONNECTORS", 7] if link == "need_connector" else ["", 7])])
 	_redraw()
 
 
@@ -701,7 +746,7 @@ func play_row(row: Dictionary, siblings: Array = []) -> void:
 		_companion_state = ""
 		_using_hls = false
 		_tried_hls = false
-		var url := Api.stream_url(_client.base, str(row["id"]), _client.token, _media_source, _play_session)
+		var url := _stream_address(str(row["id"]))
 		_probe_range(url)
 		_open_stream(url))
 
@@ -917,7 +962,18 @@ func _try_transcode_or_fail(why: String) -> void:
 	_open_stream(_hls_url(-1, -1, start), start)
 
 
+## What the player opens for a direct play: the game's connection adds the server and the credential (a player cannot
+## send a header), or, on a RetroXR without one, this decoder's own token rides in the address. Never stored or shown.
+func _stream_address(item_id: String) -> String:
+	if _client.is_central():
+		return str(Central.ms.open_url("jellyfin", Api.stream_path(item_id, _media_source, _play_session)))
+	return Api.stream_url(_client.base, item_id, _client.token, _media_source, _play_session)
+
+
 func _hls_url(audio_index: int, sub_index: int, start_s: float) -> String:
+	if _client.is_central():
+		return str(Central.ms.open_url("jellyfin", Api.hls_path(str(_row.get("id", "")), _media_source,
+			audio_index, sub_index, int(start_s * 10000000.0), _play_session)))
 	return Api.hls_url(_client.base, str(_row.get("id", "")), _client.token, _media_source,
 		audio_index, sub_index, int(start_s * 10000000.0), _play_session)
 
@@ -1194,6 +1250,13 @@ func _tick_companion(delta: float) -> void:
 func _process(delta: float) -> void:
 	if _player == null:
 		return
+	# Set up in the game's menu while this box waits: look again now and then, and connect on its own.
+	if link == "need_connector" and is_powered_on() and Central.supported():
+		_connector_wait += delta
+		if _connector_wait >= 3.0:
+			_connector_wait = 0.0
+			if Central.available():
+				connect_now()
 	_player.update()
 	_pump_audio()
 	if _emitter and is_instance_valid(connected_tv):
@@ -1386,6 +1449,8 @@ func _vfd_lines() -> PackedStringArray:
 					l2 = "SEARCH: %s_" % _pages.search_text
 			"checking":
 				l2 = "CONNECTING"
+			"need_connector":
+				l2 = "SET UP IN OPTIONS"
 			"need_login":
 				l2 = "SIGN IN FROM THE MENU"
 			"need_server":

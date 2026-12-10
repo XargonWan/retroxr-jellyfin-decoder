@@ -5,16 +5,42 @@
 ##   python3 tests/run_net_tests.py
 extends SceneTree
 
-const Api = preload("res://mods/xenu.jellyfin/scripts/jf_api.gd")
-const Client = preload("res://mods/xenu.jellyfin/scripts/jf_client.gd")
-const Config = preload("res://mods/xenu.jellyfin/scripts/jf_config.gd")
-const Subs = preload("res://mods/xenu.jellyfin/scripts/jf_subtitles.gd")
+const Api = preload("res://mods/xargon.jellyfin/scripts/jf_api.gd")
+const Client = preload("res://mods/xargon.jellyfin/scripts/jf_client.gd")
+const Config = preload("res://mods/xargon.jellyfin/scripts/jf_config.gd")
+const Subs = preload("res://mods/xargon.jellyfin/scripts/jf_subtitles.gd")
 
-const EXPECTED_CASES := 33
+const EXPECTED_CASES := 42
 
 var _cases := 0
 var _failed := 0
 var _c: Node = null
+
+
+## The game's own connection (`api.media_servers()`), as far as the client uses it: it makes each call as the player.
+class FakeMs extends RefCounted:
+	var calls: Array = []
+	var answer: Dictionary = {"ok": true, "code": 200, "data": {"ServerName": "Central"}}
+
+	func is_configured(_kind: String) -> bool:
+		return true
+
+	func server_url(_kind: String) -> String:
+		return "http://central.example:8096/"
+
+	func account(_kind: String) -> Dictionary:
+		return {"user_id": "U1", "user": "alice", "device_id": "dev-game"}
+
+	func request(kind: String, _host: Node, endpoint: String, method: int = 0, body: Variant = null) -> Dictionary:
+		calls.append([kind, endpoint, method, body])
+		return answer
+
+	func download(_kind: String, _host: Node, endpoint: String, to_path: String, _params: Dictionary = {}) -> Dictionary:
+		calls.append(["download", endpoint])
+		var f := FileAccess.open(to_path, FileAccess.WRITE)
+		f.store_string("WEBVTT")
+		f.close()
+		return {"ok": true, "code": 200}
 
 
 func _check(ok: bool, what: String) -> void:
@@ -158,7 +184,34 @@ func _run() -> void:
 	Config.forget_login()
 	_check(not FileAccess.get_file_as_string(OS.get_environment("XENU_JF_SETTINGS")).contains("tok-qc"), "signing out forgets the token")
 
+	await _central_mode()
 	_finish()
+
+
+## A RetroXR with global connectors: calls are made by the game, no token is held here.
+func _central_mode() -> void:
+	var ms := FakeMs.new()
+	var c: Node = Client.new()
+	root.add_child(c)
+	c.configure_central(ms)
+	_check(c.is_central() and c.has_login(), "central: signed in by the game's account")
+	_eq(c.base, "http://central.example:8096", "central: the game's server address")
+	_eq(c.token, "", "central: this client holds no token")
+	var r := await _call_api(c.views)
+	_check(r.get("ok", false), "central: a call goes through the game")
+	_check(ms.calls.size() == 1 and str(ms.calls[0][1]) == Api.path_views("U1") and ms.calls[0][0] == "jellyfin", "central: the path is built from the game's user")
+	r = await _call_api(func(cb: Callable) -> void: c.get_text("/Videos/I/sub.vtt", cb))
+	_eq(r.get("data"), "WEBVTT", "central: a text file comes back as text")
+	var refused := {"n": 0}
+	c.auth_failed.connect(func() -> void: refused["n"] += 1)
+	ms.answer = {"ok": false, "code": 401, "error": "x", "data": null}
+	r = await _call_api(c.views)
+	_check(not r.get("ok", true) and int(refused["n"]) == 1, "central: the game's sign-in being refused is reported")
+	ms.answer = {"ok": false, "code": 0, "error": "no answer", "data": null}
+	r = await _call_api(c.views)
+	_check(not r.get("ok", true) and int(r.get("code", -1)) == 0 and not c.reachable, "central: no answer marks the server unreachable")
+	_eq(int(refused["n"]), 1, "and is not mistaken for a refusal")
+	c.queue_free()
 
 
 func _wait_for(cond: Callable, seconds: float = 8.0) -> void:

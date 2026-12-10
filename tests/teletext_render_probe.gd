@@ -1,9 +1,9 @@
 ## Renders the teletext pages to PNGs, windowed (a headless renderer returns blank images):
-##   OUT=/some/dir godot --path RetroXR --resolution 320x240 --position 20,20 res://mods/xenu.jellyfin/tests/teletext_render_probe.tscn
+##   OUT=/some/dir godot --path RetroXR --resolution 320x240 --position 20,20 res://mods/xargon.jellyfin/tests/teletext_render_probe.tscn
 extends Node
 
-const Pages = preload("res://mods/xenu.jellyfin/scripts/jf_pages.gd")
-const View = preload("res://mods/xenu.jellyfin/scripts/teletext_view.gd")
+const Pages = preload("res://mods/xargon.jellyfin/scripts/jf_pages.gd")
+const View = preload("res://mods/xargon.jellyfin/scripts/teletext_view.gd")
 
 
 func _ready() -> void:

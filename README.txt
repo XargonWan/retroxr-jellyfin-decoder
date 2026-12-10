@@ -58,7 +58,7 @@ TECHNICAL NOTES (for the curious, and for other mod authors)
 -----------------------------------------------------------------------------------------
 
 Files
-  mod.json                  the manifest (id xenu.jellyfin)
+  mod.json                  the manifest (id xargon.jellyfin)
   mod_main.gd               registers the decoder and its remote as objects
   scripts/jf_api.gd         pure: URLs, the auth header, parsing of Jellyfin's replies
   scripts/jf_pages.gd       pure: the Teletext pages, cursor, Fastext keys, the on-screen keyboard
@@ -90,7 +90,7 @@ Playback
 
 Tests
   python3 tests/run_all.py  -- pure logic, the REST client over real HTTP against tests/fake_jellyfin.py, the
-  object and its remote in the game, and a server that ignores Range requests. Run with Godot 4.7.2.
+  object and its remote in the game, and a server that ignores Range requests. Run with RetroXR's own Godot 4.8 (~/Godot/Godot_v4.8-retroxr_linux.x86_64).
 
 Needs
   - A RetroXR build that has RemoteTarget (the remote's device protocol): the game's TV remote then drives the decoder.

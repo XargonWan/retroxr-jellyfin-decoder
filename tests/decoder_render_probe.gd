@@ -1,5 +1,5 @@
 ## A picture of the decoder in a little room of its own (windowed; a headless renderer returns blanks):
-##   OUT=dir godot --path RetroXR --resolution 320x240 --position 20,20 res://mods/xenu.jellyfin/tests/decoder_render_probe.tscn
+##   OUT=dir godot --path RetroXR --resolution 320x240 --position 20,20 res://mods/xargon.jellyfin/tests/decoder_render_probe.tscn
 ## Run through run_net_tests.py's environment (XENU_JF_SETTINGS) so the player's real server is not touched.
 extends Node
 
@@ -25,11 +25,11 @@ func _run() -> void:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-50, 30, 0)
 	vp.add_child(light)
-	var d: Node3D = (load("res://mods/xenu.jellyfin/scenes/jellyfin_decoder.tscn") as PackedScene).instantiate()
+	var d: Node3D = (load("res://mods/xargon.jellyfin/scenes/jellyfin_decoder.tscn") as PackedScene).instantiate()
 	vp.add_child(d)
 	d.set("ignore_gravity", true)
 	d.set("freeze", true)
-	var r: Node3D = (load("res://mods/xenu.jellyfin/scenes/jellyfin_remote.tscn") as PackedScene).instantiate()
+	var r: Node3D = (load("res://mods/xargon.jellyfin/scenes/jellyfin_remote.tscn") as PackedScene).instantiate()
 	vp.add_child(r)
 	r.set("freeze", true)
 	r.position = Vector3(0.32, 0.0, 0.12)

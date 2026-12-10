@@ -6,7 +6,7 @@
 ##   python3 tests/run_net_tests.py --scene tests/remote_tests.tscn
 extends Node
 
-const RemoteCells = preload("res://mods/xenu.jellyfin/scripts/decoder_remote.gd")
+const RemoteCells = preload("res://mods/xargon.jellyfin/scripts/decoder_remote.gd")
 
 const EXPECTED_CASES := 53
 
@@ -33,11 +33,11 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var d: Node = (load("res://mods/xenu.jellyfin/scenes/jellyfin_decoder.tscn") as PackedScene).instantiate()
+	var d: Node = (load("res://mods/xargon.jellyfin/scenes/jellyfin_decoder.tscn") as PackedScene).instantiate()
 	add_child(d)
 	d.ignore_gravity = true
 	d.freeze = true
-	var rscene: PackedScene = load("res://mods/xenu.jellyfin/scenes/jellyfin_remote.tscn")
+	var rscene: PackedScene = load("res://mods/xargon.jellyfin/scenes/jellyfin_remote.tscn")
 	_check(rscene != null, "the remote scene loads")
 	var r: TVRemote = rscene.instantiate() as TVRemote
 	_check(r != null, "it is the game's own TVRemote (no clone)")
